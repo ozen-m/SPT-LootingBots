@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
 using LootingBots.Utilities;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots.Patches;
 
@@ -12,7 +12,7 @@ public class EnableWeaponSwitchingPatch : ModulePatch
     }
 
     [PatchPostfix]
-    private static void PatchPostfix(BotLocationModifier modifier, ref BotSettings __instance)
+    private static void PatchPostfix(ref BotSettings __instance)
     {
         var role = __instance._role;
         var corpseLootEnabled = LootingBots.CorpseLootingEnabled.Value.IsBotEnabled(role);

@@ -1,6 +1,5 @@
 ﻿using EFT.InventoryLogic;
 using LootingBots.Components;
-using LootingBots.Utilities;
 
 namespace LootingBots.Actions;
 
@@ -9,21 +8,13 @@ namespace LootingBots.Actions;
 /// </summary>
 public class LootingLootAction : LootingAction
 {
-    private static readonly UnityEngine.Pool.ObjectPool<LootingLootAction> _pool = new(
-        () => new LootingLootAction(),
-        null,
-        a => a.Reset(),
-        ListActionPool.LogOnDestroyInstance,
-        false,
-        2,
-        32
-    );
+    private static readonly Utilities.Pool.ObjectPool<LootingLootAction> _pool = new(() => new LootingLootAction(), a => a.Reset());
 
     public static LootingLootAction Rent(Item itemToLoot, LootingInventoryController controller)
     {
         var moveAction = _pool.Get();
 
-        moveAction.ItemsToLoot = UnityEngine.Pool.ListPool<Item>.Get();
+        moveAction.ItemsToLoot = Utilities.Pool.ListPool<Item>.Get();
         moveAction.ItemsToLoot.Add(itemToLoot);
         moveAction.LootingController = controller;
         // moveAction.NetWorthDelta = No need to set, we're using TryAddItemsToBotAsync which already adds the item's value to Stats
@@ -35,7 +26,7 @@ public class LootingLootAction : LootingAction
     {
         var moveAction = _pool.Get();
 
-        moveAction.ItemsToLoot = UnityEngine.Pool.ListPool<Item>.Get();
+        moveAction.ItemsToLoot = Utilities.Pool.ListPool<Item>.Get();
         foreach (var itemToLoot in itemsToLoot)
         {
             moveAction.ItemsToLoot.Add(itemToLoot);
@@ -71,7 +62,7 @@ public class LootingLootAction : LootingAction
     protected override void Reset()
     {
         base.Reset();
-        UnityEngine.Pool.ListPool<Item>.Release(ItemsToLoot);
+        Utilities.Pool.ListPool<Item>.Release(ItemsToLoot);
         ItemsToLoot = null;
         LootingController = null;
     }

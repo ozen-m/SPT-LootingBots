@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace LootingBots.Components;
 
-public class LootingBrain : MonoBehaviour
+public class LootingBrain(IntPtr pointer) : MonoBehaviour(pointer)
 {
     public BotOwner BotOwner;
 
@@ -138,6 +138,7 @@ public class LootingBrain : MonoBehaviour
     {
         IsPlayerScav = BotOwner.WillBeAPlayerScav();
         _performanceTimer = Time.time + PerformanceTimerInterval;
+        UpdateIsLootingEnabled();
         ActiveLootCache.Init();
         ScanScheduler.Init();
         TimeoutRunner.Init();
@@ -162,7 +163,6 @@ public class LootingBrain : MonoBehaviour
             }
         }
 
-        UpdateIsLootingEnabled();
         _ = OnSpawnAsync();
     }
 

@@ -1,23 +1,21 @@
-using System.Buffers;
 using Comfort.Common;
 using EFT;
 using EFT.Ballistics;
 using EFT.Interactive;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using LootingBots.Patches;
 using LootingBots.Utilities;
 using LootingBots.Utilities.Comparers;
 using LootingBots.Utilities.Extensions;
+using LootingBots.Utilities.Pool;
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.Pool;
 
 namespace LootingBots.Components;
 
-public class LootFinder : MonoBehaviour
+public class LootFinder(IntPtr pointer) : MonoBehaviour(pointer)
 {
-    private static readonly ArrayPool<Collider> _colliderPool = ArrayPool<Collider>.Shared;
-
     private LootingBrain _lootingBrain;
     private BotOwner _botOwner;
     private BotLog _log;
@@ -145,8 +143,8 @@ public class LootFinder : MonoBehaviour
 
     public void EnqueuePriorityCorpse(string corpseProfileId)
     {
-        var playerOwner = Singleton<GameWorld>.Instance.GetEverExistedBridgeByProfileID(corpseProfileId);
-        if (playerOwner?.iPlayer is Player deadPlayer)
+        var deadPlayer = Singleton<GameWorld>.Instance.GetEverExistedPlayerByProfileId(corpseProfileId);
+        if (deadPlayer != null)
         {
             if (_log.DebugEnabled)
             {
@@ -183,7 +181,7 @@ public class LootFinder : MonoBehaviour
 
     private async Task FindLootAsync(int queue, CancellationToken token)
     {
-        var colliders = _colliderPool.Rent(3072);
+        var poolLease = LootColliderPool.Get(out var colliders);
         var seen = HashSetPool<InteractableObject>.Get();
         try
         {
@@ -395,7 +393,7 @@ public class LootFinder : MonoBehaviour
         }
         finally
         {
-            _colliderPool.Return(colliders, true);
+            poolLease.Dispose();
             HashSetPool<InteractableObject>.Release(seen);
             ScanScheduler.Return(queue);
             _lootingBrain.ForceBrainEnabled = false;
@@ -467,7 +465,7 @@ public class LootFinder : MonoBehaviour
                     _log.LogDebug($"Trying to find prioritized corpse: {player.AIData?.BotOwner.Name()}");
                 }
 
-                var corpse = LootUtils.PlayerCorpseField(player);
+                var corpse = player.Corpse;
                 if (corpse == null)
                 {
                     if (_log.DebugEnabled)
@@ -666,7 +664,7 @@ public static class PathExtensions
     /// <summary>
     /// Based on <see cref="NavMeshPathExtension.CalculatePathLength(Vector3[] corners)"/>
     /// </summary>
-    public static bool CalculatePathLengthWithMaxRange(this Vector3[] corners, float range, out float length)
+    public static bool CalculatePathLengthWithMaxRange(this Il2CppStructArray<Vector3> corners, float range, out float length)
     {
         if (corners is null || corners.Length < 2)
         {

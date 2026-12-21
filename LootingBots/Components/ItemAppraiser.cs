@@ -1,3 +1,4 @@
+using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
 using EFT.HandBook;
@@ -8,35 +9,83 @@ using UnityEngine;
 
 namespace LootingBots.Components;
 
-public class ItemAppraiser(Log _log)
+public class ItemAppraiser(IntPtr pointer) : MonoBehaviour(pointer)
 {
     private const float PriceUpdateInterval = 1800f; // 30 minutes
-    public float NextPriceUpdate = -1f;
+    private readonly CancellationTokenSource _quitSource = new();
 
-    public Dictionary<MongoID, float> HandbookData;
-    public Dictionary<MongoID, float> MarketData;
+    private Dictionary<MongoID, float> _handbookData;
+    private Dictionary<MongoID, float> _marketData;
+    private Log _log;
+    private float _nextPriceUpdate = -1f;
+    private bool _isUpdatingPrices;
 
-    public bool IsUpdatingPrices { get; private set; }
+    public static ItemAppraiser Create(BasePlugin plugin, Log log)
+    {
+        var itemAppraiser = plugin.AddComponent<ItemAppraiser>();
+        itemAppraiser._log = log;
+        return itemAppraiser;
+    }
+
+    public void Update()
+    {
+        if (_isUpdatingPrices || InGameStatus.InRaid)
+        {
+            return;
+        }
+
+        if (LootingBots.UseMarketPrices.Value)
+        {
+            if (_nextPriceUpdate > Time.time && _marketData is not null)
+            {
+                return;
+            }
+        }
+        else
+        {
+            if (_handbookData is not null)
+            {
+                return;
+            }
+        }
+
+        if (Singleton<Handbook>.Instance is null || Singleton<ClientApplication<IEftSession>>.Instance == null)
+        {
+            return;
+        }
+
+        _log.LogInfo("Updating item appraiser");
+        _ = UpdatePricesAsync(_quitSource.Token);
+    }
 
     public async Task UpdatePricesAsync(CancellationToken token = default)
     {
-        IsUpdatingPrices = true;
+        _isUpdatingPrices = true;
         try
         {
             if (LootingBots.UseMarketPrices.Value)
             {
-                var tcs = new TaskCompletionSource<Result<Dictionary<string, float>>>();
-                using var registration = token.Register(
-                    static tcs => ((TaskCompletionSource<Result<Dictionary<string, float>>>)tcs).SetCanceled(),
-                    tcs
-                );
-                Singleton<ClientApplication<IEftSession>>.Instance.GetClientBackEndSession().RagfairGetPrices(tcs.SetResult);
-                var ragfairPrices = await tcs.Task;
-                if (ragfairPrices.Succeed)
+                var tcs = new TaskCompletionSource<Result<Il2CppSystem.Collections.Generic.Dictionary<string, float>>>();
+                await using (
+                    token.Register(
+                        static (tcs, token) =>
+                            ((TaskCompletionSource<Result<Il2CppSystem.Collections.Generic.Dictionary<string, float>>>)tcs).SetCanceled(
+                                token
+                            ),
+                        tcs
+                    )
+                )
                 {
-                    MarketData = ragfairPrices.Value.ToDictionary(pair => new MongoID(pair.Key), pair => pair.Value);
+                    Singleton<ClientApplication<IEftSession>>
+                        .Instance.GetClientBackEndSession()
+                        .RagfairGetPrices(new Action<Result<Il2CppSystem.Collections.Generic.Dictionary<string, float>>>(tcs.SetResult));
+                    var ragfairPrices = await tcs.Task;
+                    if (ragfairPrices.Succeed)
+                    {
+                        _marketData = ragfairPrices.Value.ToDictionary(pair => new MongoID(pair.Key), pair => pair.Value);
+                    }
                 }
-                if (MarketData is null)
+                if (_marketData is null)
                 {
                     _log.LogError("Failed to get flea prices from BE session");
                 }
@@ -44,8 +93,8 @@ public class ItemAppraiser(Log _log)
             else
             {
                 // This is the handbook instance which is initialized when the client first starts.
-                HandbookData = Singleton<Handbook>.Instance.Items.ToDictionary(item => new MongoID(item.Id), item => item.Price);
-                if (HandbookData is null)
+                _handbookData = Singleton<Handbook>.Instance.Items.ToDictionary(item => new MongoID(item.Id), item => item.Price);
+                if (_handbookData is null)
                 {
                     _log.LogError("Failed to get handbook data");
                 }
@@ -58,8 +107,8 @@ public class ItemAppraiser(Log _log)
         }
         finally
         {
-            NextPriceUpdate = Time.time + PriceUpdateInterval;
-            IsUpdatingPrices = false;
+            _nextPriceUpdate = Time.time + PriceUpdateInterval;
+            _isUpdatingPrices = false;
         }
     }
 
@@ -80,7 +129,7 @@ public class ItemAppraiser(Log _log)
             }
         }
 
-        if (LootingBots.UseMarketPrices.Value && MarketData is not null)
+        if (LootingBots.UseMarketPrices.Value && _marketData is not null)
         {
             if (lootItem is Weapon weapon && LootingBots.ValueFromMods.Value)
             {
@@ -93,7 +142,7 @@ public class ItemAppraiser(Log _log)
             return GetItemMarketPrice(lootItem, log);
         }
 
-        if (HandbookData is not null)
+        if (_handbookData is not null)
         {
             if (lootItem is Weapon weapon && LootingBots.ValueFromMods.Value)
             {
@@ -141,7 +190,7 @@ public class ItemAppraiser(Log _log)
         var finalPrice = 0f;
 
         // Iterate over each weapon mod and accumulate the price
-        using var pooledList = UnityEngine.Pool.ListPool<Mod>.Get(out var mods);
+        using var pooledList = Utilities.Pool.ListPool<Mod>.Get(out var mods);
         lootWeapon.GetAllSlotContainedItems(mods);
         foreach (var mod in mods)
         {
@@ -218,7 +267,7 @@ public class ItemAppraiser(Log _log)
     /// </summary>
     public float GetItemHandbookPrice(Item lootItem, BotLog log)
     {
-        if (HandbookData.TryGetValue(lootItem.TemplateId, out var price))
+        if (_handbookData.TryGetValue(lootItem.TemplateId, out var price))
         {
             price *= GetQualityModifier(lootItem);
             price *= lootItem.StackObjectsCount;
@@ -259,7 +308,7 @@ public class ItemAppraiser(Log _log)
         var finalPrice = 0f;
 
         // Iterate over each weapon mod and accumulate the price
-        using var pooledList = UnityEngine.Pool.ListPool<Mod>.Get(out var mods);
+        using var pooledList = Utilities.Pool.ListPool<Mod>.Get(out var mods);
         lootWeapon.GetAllSlotContainedItems(mods);
         foreach (var mod in mods)
         {
@@ -336,7 +385,7 @@ public class ItemAppraiser(Log _log)
     /// </summary>
     public float GetItemMarketPrice(Item lootItem, BotLog log)
     {
-        if (MarketData.TryGetValue(lootItem.TemplateId, out var price))
+        if (_marketData.TryGetValue(lootItem.TemplateId, out var price))
         {
             price *= GetQualityModifier(lootItem);
             price *= lootItem.StackObjectsCount;
@@ -397,5 +446,10 @@ public class ItemAppraiser(Log _log)
         }
 
         return modifier;
+    }
+
+    private void OnApplicationQuit()
+    {
+        _quitSource.Cancel();
     }
 }

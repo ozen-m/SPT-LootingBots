@@ -1,7 +1,7 @@
 using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
-using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using Grid = EFT.InventoryLogic.Grid;
 
@@ -14,7 +14,6 @@ public static class LootUtils
     public static readonly int LowPolyMask = LayerMask.GetMask("LowPolyCollider");
     public static readonly int LootMask = LayerMask.GetMask("Interactive", "Loot", "Deadbody");
     public static readonly int LootItemMask = LayerMask.GetMask("Loot");
-    public static readonly AccessTools.FieldRef<Player, Corpse> PlayerCorpseField = AccessTools.FieldRefAccess<Player, Corpse>("Corpse");
 
     public static readonly EquipmentSlot[] WeaponSlots =
     [
@@ -98,7 +97,7 @@ public static class LootUtils
     /// Available grid slots is computed with the total grid slots less the amount of space taken up by all the items in a grid.
     /// </summary>
     /// <returns>(Total Size Grid Slots, Available Grid Slots)</returns>
-    public static (int total, int available) GetTotalAndAvailableGridSlots(this Grid[] grids)
+    public static (int total, int available) GetTotalAndAvailableGridSlots(this Il2CppReferenceArray<Grid> grids)
     {
         if (grids is null)
         {
@@ -133,7 +132,7 @@ public static class LootUtils
     /// Calculates the amount of total and available grid slots in a container.
     /// </summary>
     /// <returns>(Total Size Grid Slots, Available Grid Slots)</returns>
-    public static int GetTotalGridSlots(this Grid[] grids)
+    public static int GetTotalGridSlots(this Il2CppReferenceArray<Grid> grids)
     {
         if (grids is null)
         {

@@ -1,6 +1,5 @@
 ﻿using EFT.InventoryLogic;
 using LootingBots.Components;
-using LootingBots.Utilities;
 
 namespace LootingBots.Actions;
 
@@ -9,15 +8,7 @@ namespace LootingBots.Actions;
 /// </summary>
 public class LootingMoveAction : LootingAction
 {
-    private static readonly UnityEngine.Pool.ObjectPool<LootingMoveAction> _pool = new(
-        () => new LootingMoveAction(),
-        null,
-        a => a.Reset(),
-        ListActionPool.LogOnDestroyInstance,
-        false,
-        2,
-        32
-    );
+    private static readonly Utilities.Pool.ObjectPool<LootingMoveAction> _pool = new(() => new LootingMoveAction(), a => a.Reset());
 
     public static LootingMoveAction Rent(Item item, ItemAddress place = null, float netWorthDelta = 0f)
     {

@@ -106,14 +106,9 @@ public abstract class ReusableTaskCompletionSource<TResult> : IValueTaskSource<T
 
 public class CallbackTaskCompletionSource : ReusableTaskCompletionSource<IResult>
 {
-    private static readonly UnityEngine.Pool.ObjectPool<CallbackTaskCompletionSource> _pool = new(
-        () => new CallbackTaskCompletionSource(),
-        collectionCheck: false,
-        defaultCapacity: 2,
-        maxSize: 32
-    );
+    private static readonly Pool.ObjectPool<CallbackTaskCompletionSource> _pool = new(() => new CallbackTaskCompletionSource());
 
-    public readonly Callback ResultCallback;
+    public readonly Action<IResult> ResultCallback;
 
     private CallbackTaskCompletionSource()
     {
@@ -135,12 +130,7 @@ public class CallbackTaskCompletionSource : ReusableTaskCompletionSource<IResult
 
 public class ActionTaskCompletionSource : ReusableTaskCompletionSource<bool>
 {
-    private static readonly UnityEngine.Pool.ObjectPool<ActionTaskCompletionSource> _pool = new(
-        () => new ActionTaskCompletionSource(),
-        collectionCheck: false,
-        defaultCapacity: 2,
-        maxSize: 32
-    );
+    private static readonly Pool.ObjectPool<ActionTaskCompletionSource> _pool = new(() => new ActionTaskCompletionSource());
 
     public readonly Action CompleteAction;
 

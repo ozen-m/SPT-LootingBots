@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 using EFT.Airdrop;
 using EFT.Interactive;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots.Patches;
 

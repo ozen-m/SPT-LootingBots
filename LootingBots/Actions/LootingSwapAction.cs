@@ -1,7 +1,6 @@
 ﻿using EFT.InventoryLogic;
 using LootingBots.Components;
-using LootingBots.Utilities;
-using UnityEngine.Pool;
+using LootingBots.Utilities.Pool;
 
 namespace LootingBots.Actions;
 
@@ -11,15 +10,7 @@ namespace LootingBots.Actions;
 /// <inheritdoc/>
 public class LootingSwapAction : LootingAction
 {
-    private static readonly UnityEngine.Pool.ObjectPool<LootingSwapAction> _pool = new(
-        () => new LootingSwapAction(),
-        null,
-        a => a.Reset(),
-        ListActionPool.LogOnDestroyInstance,
-        false,
-        2,
-        32
-    );
+    private static readonly Utilities.Pool.ObjectPool<LootingSwapAction> _pool = new(() => new LootingSwapAction(), a => a.Reset());
 
     public static LootingSwapAction Rent(Item item, Item toSwap, float netWorthDelta = 0f, bool transferItems = false)
     {
@@ -85,7 +76,7 @@ public class LootingSwapAction : LootingAction
             }
             if (LootingBots.CanStripAttachments.Value)
             {
-                using (UnityEngine.Pool.ListPool<Mod>.Get(out var modsToLoot))
+                using (Utilities.Pool.ListPool<Mod>.Get(out var modsToLoot))
                 {
                     await invController.StripWeaponAsync(thrownWeapon, modsToLoot, token);
                 }

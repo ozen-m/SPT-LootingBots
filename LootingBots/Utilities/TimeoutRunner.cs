@@ -2,13 +2,20 @@
 
 namespace LootingBots.Utilities;
 
-public class TimeoutRunner : MonoBehaviourSingleton<TimeoutRunner>
+public class TimeoutRunner(IntPtr pointer) : MonoBehaviour(pointer)
 {
+    public static TimeoutRunner Instance { get; private set; }
+
     private readonly List<TimeoutController> _timeouts = [];
 
     public static TimeoutRunner Init()
     {
-        return Instantiated ? Instance : new GameObject(nameof(TimeoutRunner)).AddComponent<TimeoutRunner>();
+        if ((object)Instance != null)
+        {
+            return Instance;
+        }
+        Instance = new GameObject(nameof(TimeoutRunner)).AddComponent<TimeoutRunner>();
+        return Instance;
     }
 
     public void Update()
@@ -38,14 +45,13 @@ public class TimeoutRunner : MonoBehaviourSingleton<TimeoutRunner>
         _timeouts.RemoveAt(last);
     }
 
-    public override void OnDestroy()
+    public void OnDestroy()
     {
         foreach (var timeout in _timeouts)
         {
             timeout.Dispose();
         }
         _timeouts.Clear();
-
-        base.OnDestroy();
+        Instance = null;
     }
 }

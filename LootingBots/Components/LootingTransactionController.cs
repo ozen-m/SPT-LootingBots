@@ -4,6 +4,7 @@ using EFT;
 using EFT.InventoryLogic;
 using LootingBots.Utilities;
 using LootingBots.Utilities.Extensions;
+using LootingBots.Utilities.Pool;
 using UnityEngine;
 
 namespace LootingBots.Components;
@@ -49,7 +50,7 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
 
         // Get all ammo items in the secured container
         // then check to see if there already is ammo that meets the weapon's caliber in the secure container
-        using var pooledList = UnityEngine.Pool.ListPool<Ammo>.Get(out var bullets);
+        using var pooledList = Il2CppListPool<Ammo>.Get(out var bullets);
         securedContainer.GetAllItemsNonAlloc(bullets);
         foreach (var bullet in bullets)
         {
@@ -79,7 +80,7 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
             ?? Singleton<ItemFactory>.Instance.CreateItem(MongoID.Generate(), weapon.CurrentAmmoTemplate._id, null);
 
         var ammoAdded = 0;
-        var container = securedContainer.Grids[0];
+        var container = securedContainer.Grids[0]!;
 
         for (var i = 0; i < 10; i++)
         {
@@ -541,7 +542,7 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
         {
             return true;
         }
-        if (itemOwner == _inventoryController)
+        if (ReferenceEquals(itemOwner, _inventoryController))
         {
             return true;
         }

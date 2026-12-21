@@ -1,12 +1,11 @@
-﻿using BepInEx.Bootstrap;
-using Comfort.Common;
+﻿using BepInEx.Unity.IL2CPP;
 using EFT;
 using EFT.InventoryLogic;
 using Fika.Core.Main.Players;
-using Fika.Core.Networking;
+using Fika.Core.Main.Utils;
 using Fika.Core.Networking.LiteNetLib;
 using Fika.Core.Networking.Packets.Player;
-using Version = System.Version;
+using Version = SemanticVersioning.Version;
 
 namespace LootingBots.Utilities;
 
@@ -19,7 +18,7 @@ public static class FikaHandler
 
     public static void Init()
     {
-        IsPresent = Chainloader.PluginInfos.TryGetValue("com.fika.core", out var pluginInfo);
+        IsPresent = IL2CPPChainloader.Instance.Plugins.TryGetValue("com.fika.core", out var pluginInfo);
         if (IsPresent && pluginInfo!.Metadata.Version >= _minimumVersion)
         {
             LootingBots.LootLog.LogInfo("Initializing Fika compatibility");
@@ -53,6 +52,6 @@ public static class FikaHandler
             Amount = item.StackObjectsCount,
             ItemAddress = item.Parent,
         };
-        Singleton<IFikaNetworkManager>.Instance.SendData(ref packet, DeliveryMethod.ReliableOrdered);
+        FikaGlobals.NetworkManager.SendData(ref packet, DeliveryMethod.ReliableOrdered);
     }
 }

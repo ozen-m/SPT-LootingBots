@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 using EFT;
 using EFT.Ballistics;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots.Patches;
 

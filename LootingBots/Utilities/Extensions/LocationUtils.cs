@@ -24,11 +24,11 @@ public static class LocationUtils
         }
         var lootParent = loot.Parent.Container.ParentItem;
 
-        using var pooled = UnityEngine.Pool.ListPool<Grid>.Get(out var grids);
+        using var pooled = Pool.ListPool<Grid>.Get(out var grids);
         transferTo.GetPrioritizedGridsForLootNonAlloc(loot, grids);
         foreach (var grid in grids)
         {
-            if (lootParent == grid._parentItem)
+            if (lootParent == grid.ParentItem)
             {
                 // Skip grids with the same parent
                 continue;
@@ -60,8 +60,11 @@ public static class LocationUtils
             {
                 var armband = equipment.GetSlot(EquipmentSlot.ArmBand).ContainedItem;
                 var backpack = equipment.GetSlot(EquipmentSlot.Backpack).ContainedItem;
-                var pocketsGrids = (equipment.GetSlot(EquipmentSlot.Pockets).ContainedItem as CompoundItem)?.Grids ?? [];
-                var vestGrids = (equipment.GetSlot(EquipmentSlot.TacticalVest).ContainedItem as CompoundItem)?.Grids ?? [];
+                var pocketsGrids =
+                    (equipment.GetSlot(EquipmentSlot.Pockets).ContainedItem as CompoundItem)?.Grids ?? Il2CppSystem.Array.Empty<Grid>();
+                var vestGrids =
+                    (equipment.GetSlot(EquipmentSlot.TacticalVest).ContainedItem as CompoundItem)?.Grids
+                    ?? Il2CppSystem.Array.Empty<Grid>();
 
                 switch (loot)
                 {
@@ -102,7 +105,7 @@ public static class LocationUtils
                 // Prioritize nested grids
                 foreach (var grid in searchableItem.Grids)
                 {
-                    foreach (var item in grid._itemCollection.ItemsList)
+                    foreach (var item in grid.ItemCollection.ItemsList)
                     {
                         if (item is SearchableItem)
                         {

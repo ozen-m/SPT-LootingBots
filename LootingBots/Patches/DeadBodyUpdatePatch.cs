@@ -1,7 +1,5 @@
 ﻿using System.Reflection;
-using System.Reflection.Emit;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots.Patches;
 
@@ -16,9 +14,9 @@ public class DeadBodyUpdatePatch : ModulePatch
         return typeof(BotDeadBodyWork).GetMethod(nameof(BotDeadBodyWork.UpdateCheck));
     }
 
-    [PatchTranspiler]
-    public static IEnumerable<CodeInstruction> Transpile()
+    [PatchPrefix]
+    public static bool PatchPrefix()
     {
-        return [new CodeInstruction(OpCodes.Ret)];
+        return false;
     }
 }

@@ -8,8 +8,8 @@ using LootingBots.Actions;
 using LootingBots.Utilities;
 using LootingBots.Utilities.Comparers;
 using LootingBots.Utilities.Extensions;
+using LootingBots.Utilities.Pool;
 using UnityEngine;
-using UnityEngine.Pool;
 using EquipmentType = LootingBots.Utilities.EquipmentType;
 using Random = UnityEngine.Random;
 
@@ -29,7 +29,7 @@ public class LootingInventoryController : IDisposable
 
     private readonly Action _updateActiveWeaponAction;
     private readonly Callback<IHandsController> _onWeaponTakenCallback;
-    private readonly List<Action> _unsubActions = [];
+    private readonly List<Il2CppSystem.Action> _unsubActions = [];
 
     // Represents the value in roubles of the current item
     public float CurrentItemPrice;
@@ -71,7 +71,7 @@ public class LootingInventoryController : IDisposable
         _lootingBrain = lootingBrain;
         _itemAppraiser = LootingBots.ItemAppraiser;
         _updateActiveWeaponAction = UpdateActiveWeapon;
-        _onWeaponTakenCallback = OnWeaponTaken;
+        _onWeaponTakenCallback = new Action<Result<IHandsController>>(OnWeaponTaken);
 
         // Initialize bot inventory controller
         _botInventoryController = botOwner.GetPlayer.InventoryController;
@@ -197,7 +197,7 @@ public class LootingInventoryController : IDisposable
     /// </summary>
     public void SubscribeToGearSlots()
     {
-        Action<Item> updateGridStatsAction = UpdateGridStats;
+        Il2CppSystem.Action<Item> updateGridStatsAction = new Action<Item>(UpdateGridStats);
 
         var equipment = _botInventoryController.Inventory.Equipment;
 
@@ -273,8 +273,8 @@ public class LootingInventoryController : IDisposable
         // If source was not given or is null, clean up the bot's equipment instead
         source ??= _botInventoryController.Inventory.Equipment;
 
-        using var pooledItems = UnityEngine.Pool.ListPool<Item>.Get(out var items);
-        using var pooledMove = UnityEngine.Pool.ListPool<OperationResult<MoveResult>>.Get(out var moveResults);
+        using var pooledItems = Utilities.Pool.ListPool<Item>.Get(out var items);
+        using var pooledMove = Utilities.Pool.ListPool<OperationResult<MoveResult>>.Get(out var moveResults);
 
         switch (source)
         {
@@ -369,13 +369,13 @@ public class LootingInventoryController : IDisposable
     public async Task<bool> TryAddItemsToBotAsync<TItem>(List<TItem> items, bool tryToEquip = true, CancellationToken token = default)
         where TItem : Item
     {
-        using var pooledList = ListActionPool.Get(out var lootingActions);
+        using var pooledList = LootingActionPool.Get(out var lootingActions);
 
         foreach (var item in items)
         {
             token.ThrowIfCancellationRequested();
 
-            if (item.Owner == _botInventoryController)
+            if (ReferenceEquals(item.Owner, _botInventoryController))
             {
                 if (_log.DebugEnabled)
                 {
@@ -532,7 +532,7 @@ public class LootingInventoryController : IDisposable
                     continue;
                 }
 
-                using (UnityEngine.Pool.ListPool<Mod>.Get(out var modsToLoot))
+                using (Utilities.Pool.ListPool<Mod>.Get(out var modsToLoot))
                 {
                     if (!await StripWeaponAsync(weaponToStrip, modsToLoot, token))
                     {
@@ -623,7 +623,7 @@ public class LootingInventoryController : IDisposable
         // Bosses cannot swap gear as many bosses have custom logic tailored to their loadouts
         if (lootItem is Weapon lootWeapon && !BotTypeUtils.IsBoss(_botOwner.Profile.Info.Settings.Role))
         {
-            using var pooledObject = UnityEngine.Pool.ListPool<Item>.Get(out var usableMagazines);
+            using var pooledObject = Utilities.Pool.ListPool<Item>.Get(out var usableMagazines);
             if (IsAbleToEquip(lootWeapon, _lootingBrain.ActiveLoot.GetRootItem(), usableMagazines))
             {
                 GetWeaponEquipAction(lootWeapon, lootingActions);
@@ -876,7 +876,7 @@ public class LootingInventoryController : IDisposable
         var holster = equipment.GetSlot(EquipmentSlot.Holster).ContainedItem as Weapon;
         var hasHolster = holster is not null;
 
-        using var pooledList = UnityEngine.Pool.ListPool<Item>.Get(out var items);
+        using var pooledList = Utilities.Pool.ListPool<Item>.Get(out var items);
         _botInventoryController.GetAllGridItemsInStorageSlotsNonAlloc(items, static (gridItem, _) => gridItem is Magazine or Ammo, this);
 
         if (_log.DebugEnabled)
@@ -954,7 +954,7 @@ public class LootingInventoryController : IDisposable
         {
             token.ThrowIfCancellationRequested();
 
-            var wasPreviousOwner = _botInventoryController == item.Owner;
+            var wasPreviousOwner = ReferenceEquals(_botInventoryController, item.Owner);
 
             if (!await _transactionController.TransferOrThrowItemAsync(item, transferTo, token))
             {
@@ -1391,7 +1391,7 @@ public class LootingInventoryController : IDisposable
             return true;
         }
 
-        using var pooledList = UnityEngine.Pool.ListPool<Item>.Get(out var items);
+        using var pooledList = Utilities.Pool.ListPool<Item>.Get(out var items);
 
         // Slot must not be locked and is not a quest item
         foreach (var grid in parentItem.Grids)
@@ -1435,7 +1435,7 @@ public class LootingInventoryController : IDisposable
         }
 
         using var pooledUseless = DictionaryPool<Item, float>.Get(out var uselessItems);
-        using var pooledOperations = UnityEngine.Pool.ListPool<OperationResult<RemoveResult>>.Get(out var removeOperations);
+        using var pooledOperations = Utilities.Pool.ListPool<OperationResult<RemoveResult>>.Get(out var removeOperations);
 
         // Get undervalued items and remove them so they won't interfere with TryFillContainerAndPickUp, but roll it back afterward
         GetUndervaluedItems(item, uselessItems);
@@ -1464,7 +1464,7 @@ public class LootingInventoryController : IDisposable
         {
             if (_log.DebugEnabled)
             {
-                _log.LogDebug(fillResult._error);
+                _log.LogDebug(fillResult.Error);
             }
             return false;
         }
@@ -1520,7 +1520,7 @@ public class LootingInventoryController : IDisposable
 
         var minimumValue = _isPMC ? LootingBots.PMCMinLootThreshold.Value : LootingBots.ScavMinLootThreshold.Value;
 
-        using var pooledList = UnityEngine.Pool.ListPool<Item>.Get(out var potentialUndervalued);
+        using var pooledList = Utilities.Pool.ListPool<Item>.Get(out var potentialUndervalued);
         container.GetAllGridContainedItems(
             potentialUndervalued,
             static (item, controller) => // Check the conditions to get potential items to throw
@@ -1868,7 +1868,7 @@ public class LootingInventoryController : IDisposable
     {
         foreach (var action in _unsubActions)
         {
-            action();
+            action.Invoke();
         }
         _transactionController.Dispose();
     }

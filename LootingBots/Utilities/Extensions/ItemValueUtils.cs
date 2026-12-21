@@ -9,7 +9,7 @@ public static class ItemValueUtils
     /// </summary>
     public static float GetAllGridContainedItemsValue(this Item item, BotLog log)
     {
-        using var pooledList = UnityEngine.Pool.ListPool<Item>.Get(out var containedItems);
+        using var pooledList = Pool.ListPool<Item>.Get(out var containedItems);
         item.GetAllGridContainedItems(containedItems);
 
         var price = 0f;
@@ -32,7 +32,7 @@ public static class ItemValueUtils
             return 0f;
         }
 
-        using var pooledList = UnityEngine.Pool.ListPool<Item>.Get(out var containedItems);
+        using var pooledList = Pool.ListPool<Item>.Get(out var containedItems);
         item.GetAllSlotContainedItems(containedItems);
 
         var price = 0f;

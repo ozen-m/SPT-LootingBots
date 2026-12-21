@@ -1,8 +1,6 @@
 ﻿using System.Reflection;
-using System.Reflection.Emit;
 using EFT;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots.Patches;
 
@@ -16,9 +14,9 @@ public class DeadBodyAddBodyPatch : ModulePatch
         return typeof(DeadBodiesController).GetMethod(nameof(DeadBodiesController.AddBody), [typeof(IPlayer)]);
     }
 
-    [PatchTranspiler]
-    public static IEnumerable<CodeInstruction> Transpile()
+    [PatchPrefix]
+    public static bool PatchPrefix()
     {
-        return [new CodeInstruction(OpCodes.Ret)];
+        return false;
     }
 }

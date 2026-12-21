@@ -28,7 +28,7 @@ public class BotStats
         _player = player;
         if (LootingBots.UseWeightRestriction.Value)
         {
-            TotalWeight = new Deferred<float>(UpdateWeight);
+            TotalWeight = new Deferred<float>(new Func<float>(UpdateWeight));
             UpdateWeightLimits();
         }
     }
@@ -70,12 +70,12 @@ public class BotStats
             : AvailableGridSpaces < TotalGridSpaces / 2 ? Color.yellow
             : Color.green;
 
-        debugPanel.AppendLabeledValue("Total Looted Value", $" {Looted:n0}₽", Color.white, Color.white);
-        debugPanel.AppendLabeledValue("Total Net Worth", $" {NetWorth:n0}₽", Color.white, Color.white);
-        debugPanel.AppendLabeledValue("Available Space", $" {AvailableGridSpaces} slots", Color.white, freeSpaceColor);
-        debugPanel.AppendLabeledValue("Primary Value", $" {Gear.Primary.Value:n0}₽", Color.white, Color.white);
-        debugPanel.AppendLabeledValue("Secondary Value", $" {Gear.Secondary.Value:n0}₽", Color.white, Color.white);
-        debugPanel.AppendLabeledValue("Holster Value", $" {Gear.Holster.Value:n0}₽", Color.white, Color.white);
+        debugPanel.AppendLabeledData("Total Looted Value", $" {Looted:n0}₽", Color.white, Color.white);
+        debugPanel.AppendLabeledData("Total Net Worth", $" {NetWorth:n0}₽", Color.white, Color.white);
+        debugPanel.AppendLabeledData("Available Space", $" {AvailableGridSpaces} slots", Color.white, freeSpaceColor);
+        debugPanel.AppendLabeledData("Primary Value", $" {Gear.Primary.Value:n0}₽", Color.white, Color.white);
+        debugPanel.AppendLabeledData("Secondary Value", $" {Gear.Secondary.Value:n0}₽", Color.white, Color.white);
+        debugPanel.AppendLabeledData("Holster Value", $" {Gear.Holster.Value:n0}₽", Color.white, Color.white);
 
         if (LootingBots.UseWeightRestriction.Value)
         {
@@ -83,7 +83,7 @@ public class BotStats
                 TotalWeight > OverweightLimit ? Color.red
                 : TotalWeight > WarningLimit ? Color.yellow
                 : Color.green;
-            debugPanel.AppendLabeledValue("Weight", $" {TotalWeight.Value:N1}kg", Color.white, weightColor);
+            debugPanel.AppendLabeledData("Weight", $" {TotalWeight.Value:N1}kg", Color.white, weightColor);
         }
     }
 
@@ -164,7 +164,7 @@ public class GearValue
         }
 
         // Technically unreachable since we don't throw SearchableItems
-        using var pooledList = UnityEngine.Pool.ListPool<Item>.Get(out var gridItems);
+        using var pooledList = Utilities.Pool.ListPool<Item>.Get(out var gridItems);
         searchableItem.GetAllGridContainedItems(
             gridItems,
             static (gridItem, gear) =>
@@ -265,9 +265,11 @@ public class ContainedItems
         if (item is SearchableItem container)
         {
             AddAllContainedLootItems(container);
-            return true;
         }
-        AddInternal(new ContainedLootItem(item, size, value));
+        else
+        {
+            AddInternal(new ContainedLootItem(item, size, value));
+        }
         return true;
     }
 

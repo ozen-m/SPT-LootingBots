@@ -1,19 +1,10 @@
 ﻿using LootingBots.Actions;
-using UnityEngine.Pool;
 
-namespace LootingBots.Utilities;
+namespace LootingBots.Utilities.Pool;
 
-public static class ListActionPool
+public static class LootingActionPool
 {
-    private static readonly UnityEngine.Pool.ObjectPool<List<LootingAction>> _pool = new(
-        () => [],
-        null,
-        OnRelease,
-        LogOnDestroyInstance,
-        false,
-        2,
-        32
-    );
+    private static readonly ObjectPool<List<LootingAction>> _pool = new(() => [], OnRelease);
 
     /// <summary>
     /// Get a <see cref="List{LootingAction}"/> from the pool. If the pool is empty then a new instance will be created.
@@ -28,11 +19,11 @@ public static class ListActionPool
     /// Get a <see cref="List{LootingAction}"/> from the pool. If the pool is empty then a new instance will be created.
     /// </summary>
     /// <param name="instance">Out parameter that will contain a reference to an instance from the pool.</param>
-    /// <returns>A <see cref="PooledObject{List{LootingAction}}"/> that will return the instance back to the pool when its Dispose method is called.</returns>
-    public static PooledObject<List<LootingAction>> Get(out List<LootingAction> instance)
+    /// <returns>A <see cref="Pool.PoolLease{List}"/> that will return the instance back to the pool when its Dispose method is called.</returns>
+    public static PoolLease<List<LootingAction>> Get(out List<LootingAction> instance)
     {
         instance = _pool.Get();
-        return new PooledObject<List<LootingAction>>(instance, _pool);
+        return new PoolLease<List<LootingAction>>(instance, _pool);
     }
 
     /// <summary>
@@ -64,14 +55,5 @@ public static class ListActionPool
             action.Return();
         }
         instance.Clear();
-    }
-
-    public static void LogOnDestroyInstance<T>(T value)
-    {
-        var log = LootingBots.LootLog;
-        if (log.DebugEnabled)
-        {
-            log.LogError($"Destroyed instance of {value.GetType().FullName}");
-        }
     }
 }

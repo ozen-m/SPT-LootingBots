@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 using EFT;
 using LootingBots.Utilities;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots.Patches;
 
@@ -9,7 +9,7 @@ public class CleanCacheOnRaidEndPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return typeof(GameWorld).GetMethod(nameof(GameWorld.Dispose), BindingFlags.Public | BindingFlags.Instance);
+        return typeof(GameWorld).GetMethod(nameof(GameWorld.Dispose));
     }
 
     [PatchPrefix]

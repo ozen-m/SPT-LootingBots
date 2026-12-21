@@ -20,7 +20,7 @@ public class MoveMultipleResult : IOperationResult
 
     public MoveMultipleResult(List<OperationResult<MoveResult>> operations, LootingTransactionController controller, float netWorthDelta)
     {
-        _moveOperations = UnityEngine.Pool.ListPool<OperationResult<MoveResult>>.Get();
+        _moveOperations = Pool.ListPool<OperationResult<MoveResult>>.Get();
         for (var i = 0; i < operations.Count; i++)
         {
             _moveOperations.Add(operations[i]);
@@ -46,7 +46,7 @@ public class MoveMultipleResult : IOperationResult
         }
         finally
         {
-            UnityEngine.Pool.ListPool<OperationResult<MoveResult>>.Release(_moveOperations);
+            Pool.ListPool<OperationResult<MoveResult>>.Release(_moveOperations);
         }
     }
 

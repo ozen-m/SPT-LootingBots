@@ -1,7 +1,5 @@
 ﻿using System.Reflection;
-using System.Reflection.Emit;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots.Patches;
 
@@ -12,9 +10,9 @@ public class LootDataSetTargetLootClusterPatch : ModulePatch
         return typeof(PatrolLootPointsData).GetMethod(nameof(PatrolLootPointsData.SetTargetLootCluster));
     }
 
-    [PatchTranspiler]
-    public static IEnumerable<CodeInstruction> Transpile()
+    [PatchPrefix]
+    public static bool PatchPrefix()
     {
-        return [new CodeInstruction(OpCodes.Ret)];
+        return false;
     }
 }

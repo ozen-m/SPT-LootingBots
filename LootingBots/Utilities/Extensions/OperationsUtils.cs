@@ -1,9 +1,10 @@
 ﻿using Diz.LanguageExtensions;
 using EFT;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.Injection;
 using LootingBots.Components;
+using LootingBots.Utilities.Pool;
 using UnityEngine;
-using UnityEngine.Pool;
 using Grid = EFT.InventoryLogic.Grid;
 
 namespace LootingBots.Utilities.Extensions;
@@ -41,12 +42,12 @@ public static class OperationsUtils
         }
 
         // Get all grids of the backpack
-        using var pooledGrids = UnityEngine.Pool.ListPool<Grid>.Get(out var grids);
+        using var pooledGrids = Pool.ListPool<Grid>.Get(out var grids);
         backpack.GetPrioritizedGridsForLootNonAlloc(null, grids);
 
-        using var pooledItems = UnityEngine.Pool.ListPool<GridItemRect>.Get(out var gridItems);
-        using var pooledToMove = UnityEngine.Pool.ListPool<GridItemRect>.Get(out var itemsToMove);
-        using var pooledResults = UnityEngine.Pool.ListPool<OperationResult<MoveResult>>.Get(out var operations);
+        using var pooledItems = Pool.ListPool<GridItemRect>.Get(out var gridItems);
+        using var pooledToMove = Pool.ListPool<GridItemRect>.Get(out var itemsToMove);
+        using var pooledResults = Pool.ListPool<OperationResult<MoveResult>>.Get(out var operations);
         using var pooledFailed = HashSetPool<Item>.Get(out var failedItems);
 
         var cellSize = container.CalculateCellSize();
@@ -54,8 +55,8 @@ public static class OperationsUtils
 
         foreach (var grid in grids)
         {
-            var gridWidth = grid._gridWidth;
-            var gridHeight = grid._gridHeight;
+            var gridWidth = grid.GridWidth;
+            var gridHeight = grid.GridHeight;
             var gridSize = gridWidth * gridHeight;
 
             // Skip this grid if the container cannot fit inside it
@@ -68,7 +69,7 @@ public static class OperationsUtils
             // this is used to check if an item conflicts with the placement of the new container.
             failedItems.Clear();
             gridItems.Clear();
-            foreach (var (item, location) in grid._itemCollection.Items)
+            foreach (var (item, location) in grid.ItemCollection.Items)
             {
                 var itemSize = item.CalculateRotatedSize(location.r);
                 gridItems.Add(new GridItemRect(item, new IntRect(location.x, location.y, itemSize.X, itemSize.Y)));
@@ -181,13 +182,18 @@ public static class OperationsUtils
         return NoLocationError.New(backpack, container);
     }
 
-    public class NoTargetError : Error
+    public class NoTargetError(IntPtr pointer) : Error(pointer)
     {
         private static readonly NoTargetError _new = new();
 
         private Item _container;
 
-        private NoTargetError() { }
+        private NoTargetError()
+            : this(ClassInjector.DerivedConstructorPointer<NoTargetError>())
+        {
+            ClassInjector.DerivedConstructorBody(this);
+            ClassInjector.InvokeBaseConstructor<Error>(this);
+        }
 
         public static NoTargetError New(Item itemToLoot)
         {
@@ -201,14 +207,19 @@ public static class OperationsUtils
         }
     }
 
-    public class NoLocationError : Error
+    public class NoLocationError(IntPtr pointer) : Error(pointer)
     {
         private static readonly NoLocationError _new = new();
 
         private Item _backpack;
         private Item _container;
 
-        private NoLocationError() { }
+        private NoLocationError()
+            : this(ClassInjector.DerivedConstructorPointer<NoLocationError>())
+        {
+            ClassInjector.DerivedConstructorBody(this);
+            ClassInjector.InvokeBaseConstructor<Error>(this);
+        }
 
         public static NoLocationError New(Item source, Item container)
         {

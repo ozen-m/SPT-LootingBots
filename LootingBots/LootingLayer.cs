@@ -49,13 +49,13 @@ internal class LootingLayer : CustomLayer
 
     public override void Start()
     {
-        BotOwner.PatrollingData.Pause();
+        // BotOwner.PatrollingData.Pause();
         base.Start();
     }
 
     public override void Stop()
     {
-        BotOwner.PatrollingData.Unpause();
+        // BotOwner.PatrollingData.Unpause();
         base.Stop();
     }
 
@@ -102,9 +102,9 @@ internal class LootingLayer : CustomLayer
                 : string.Empty,
             Color.green
         );
-        debugPanel.AppendLabeledValue("Target Loot", $" {lootName} ({_lootingBrain.ActiveLootType})", Color.yellow, Color.yellow);
+        debugPanel.AppendLabeledData("Target Loot", $" {lootName} ({_lootingBrain.ActiveLootType})", Color.yellow, Color.yellow);
 
-        debugPanel.AppendLabeledValue(
+        debugPanel.AppendLabeledData(
             "Distance to Loot",
             $" {(_lootingBrain.ActiveLootType is LootFinder.LootType.None || _lootingBrain.DistanceToLoot == float.MaxValue ? "Calculating path..." : $"{Mathf.Sqrt(_lootingBrain.DistanceToLoot):0.##}m")}",
             Color.grey,

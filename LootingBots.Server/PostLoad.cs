@@ -1,6 +1,7 @@
 ﻿using LootingBots.Models;
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
+using SPTarkov.Server.Core.Constants;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Spt.Config;
 using SPTarkov.Server.Core.Models.Spt.Tables;
@@ -21,7 +22,7 @@ public class PostLoad(
     {
         if (!config.PmcSpawnWithLoot)
         {
-            EmptyInventory(["usec", "pmcusec", "bear", "pmcbear"]);
+            EmptyInventory([Roles.PmcUsec, Roles.PmcBear]);
 
             // Do not allow weapons to spawn in PMC bags
             pmcConfig.LooseWeaponInBackpackLootMinMax.Max = 0;
@@ -38,7 +39,7 @@ public class PostLoad(
 
         if (!config.ScavSpawnWithLoot)
         {
-            EmptyInventory(["assault"]);
+            EmptyInventory([Roles.Assault]);
         }
 
         logger.Info("[LootingBots] Marking items with DiscardLimits as InsuranceDisabled");
@@ -51,11 +52,6 @@ public class PostLoad(
            * For items that have a DiscardLimit >= 0, we need to manually flag them as InsuranceDisabled to make sure they still cannot be insured by the player.
            * Do not disable insurance if the item is marked as always available for insurance.
            */
-
-            if (template.Properties is null)
-            {
-                continue;
-            }
 
             if (template.Properties.DiscardLimit >= 0 && template.Properties.IsAlwaysAvailableForInsurance == false)
             {
@@ -84,7 +80,7 @@ public class PostLoad(
         }
     }
 
-    private void ClearWeights(Dictionary<double, double> weights)
+    private static void ClearWeights(Dictionary<double, double> weights)
     {
         foreach (var key in weights.Keys)
         {

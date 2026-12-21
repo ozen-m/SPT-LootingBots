@@ -1,27 +1,25 @@
 using BepInEx;
 using BepInEx.Configuration;
+using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
-using EFT.HandBook;
 using LootingBots.Components;
 using LootingBots.Utilities;
-using SPT.Reflection.Patching;
-using UnityEngine;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots;
 
 [BepInPlugin(MOD_GUID, MOD_NAME, MOD_VERSION)]
-[BepInDependency("xyz.drakia.bigbrain", "1.5.0")]
+[BepInDependency("xyz.drakia.bigbrain", "2.0.0")]
 [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInIncompatibility("com.chazut.orbit")]
-public class LootingBots : BaseUnityPlugin
+public class LootingBots : BasePlugin
 {
-    private PatchManager _patchManager;
-
     private const string MOD_GUID = "me.skwizzy.lootingbots";
     private const string MOD_NAME = "LootingBots";
-    private const string MOD_VERSION = "1.8.1";
+    private const string MOD_VERSION = "2.0.0";
 
     public const BotType SettingsDefaults = BotType.Scav | BotType.Pmc | BotType.PlayerScav | BotType.Raider;
 
@@ -503,22 +501,22 @@ public class LootingBots : BaseUnityPlugin
         );
     }
 
-    public void Awake()
+    public override void Load()
     {
-        _patchManager = new PatchManager(this, true);
-
         LootFinderSettings();
         LootSettings();
         PerformanceSettings();
         DebugSettings();
         Config.SettingChanged += OnSettingsChanged;
 
-        LootLog = new Log(Logger, LootingLogLevels);
-        InteropLog = new Log(Logger, InteropLogLevels);
-        ItemAppraiserLog = new Log(Logger, ItemAppraiserLogLevels);
-        ItemAppraiser = new ItemAppraiser(ItemAppraiserLog);
+        LootLog = new Log(Log, LootingLogLevels);
+        InteropLog = new Log(Log, InteropLogLevels);
+        ItemAppraiserLog = new Log(Log, ItemAppraiserLogLevels);
+        ItemAppraiser = ItemAppraiser.Create(this, ItemAppraiserLog);
 
-        _patchManager.EnablePatches();
+        Il2CppInjection.RegisterAll(typeof(LootingBots).Assembly, Log);
+        var patchManager = new PatchManager(this, true);
+        patchManager.EnablePatches();
 
         BrainManager.RemoveLayer(
             "Utility peace",
@@ -568,44 +566,6 @@ public class LootingBots : BaseUnityPlugin
         BrainManager.AddCustomLayer(typeof(LootingLayer), ["Obdolbs"], 11);
 
         FikaHandler.Init();
-    }
-
-    public void Update()
-    {
-        if (ItemAppraiser.IsUpdatingPrices)
-        {
-            return;
-        }
-
-#pragma warning disable CS0618 // Type or member is obsolete
-        if (InGameStatus.InRaid)
-#pragma warning restore CS0618 // Type or member is obsolete
-        {
-            return;
-        }
-
-        if (UseMarketPrices.Value)
-        {
-            if (ItemAppraiser.NextPriceUpdate > Time.time && ItemAppraiser.MarketData is not null)
-            {
-                return;
-            }
-        }
-        else
-        {
-            if (ItemAppraiser.HandbookData is not null)
-            {
-                return;
-            }
-        }
-
-        if (Singleton<Handbook>.Instance is null || Singleton<ClientApplication<IEftSession>>.Instance == null)
-        {
-            return;
-        }
-
-        ItemAppraiserLog.LogInfo("Updating item appraiser");
-        _ = ItemAppraiser.UpdatePricesAsync(destroyCancellationToken);
     }
 
     /// <summary>

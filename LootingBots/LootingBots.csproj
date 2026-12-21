@@ -1,63 +1,43 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <LangVersion>preview</LangVersion>
-    <RootNamespace>LootingBots</RootNamespace>
-    <AssemblyName>Skwizzy.LootingBots</AssemblyName>
-    <Version>1.8.1</Version>
-    <ReleaseOutputDir>..\Build\BepInEx\plugins\Skwizzy.LootingBots\</ReleaseOutputDir>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>portable</DebugType>
     <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/src/</PathMap>
+
+    <RootNamespace>LootingBots</RootNamespace>
+    <Version>2.0.0</Version>
+    <Authors>Skwizzy</Authors>
+    <AssemblyName>$(Authors).$(RootNamespace)</AssemblyName>
+    <RepositoryUrl>https://github.com/ozen-m/SPT-LootingBots</RepositoryUrl>
+    <ReleaseOutputDir>..\Build\BepInEx\plugins\$(AssemblyName)\</ReleaseOutputDir>
   </PropertyGroup>
+
   <ItemGroup>
-    <PackageReference Include="BepInEx.Core" Version="5.*" />
-    <PackageReference Include="UnityEngine.Modules" Version="2022.3.43" IncludeAssets="compile" />
+    <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.*" PrivateAssets="all" />
   </ItemGroup>
+
   <ItemGroup>
-    <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.27.*-*" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.*-*" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.7.*-*" PrivateAssets="all" />
-    <PackageReference Include="RoR2.BepInEx.Analyzers" Version="1.0.*-*" PrivateAssets="all" />
-  </ItemGroup>
-  <ItemGroup>
-    <Reference Include="CommonExtensions">
-      <HintPath>..\References\CommonExtensions.dll</HintPath>
-    </Reference>
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="EscapeFromTushonka.GameLibs" Version="1.3.5.1-*" PrivateAssets="all" />
+    <PackageReference Include="SPTushonka.Modules" Version="5.0.0-pre.*" IncludeAssets="compile" PrivateAssets="all" />
+
     <Reference Include="DrakiaXYZ-BigBrain">
       <HintPath>..\References\DrakiaXYZ-BigBrain.dll</HintPath>
     </Reference>
     <Reference Include="Fika.Core">
       <HintPath>..\References\Fika.Core.dll</HintPath>
     </Reference>
-    <Reference Include="Sirenix.Serialization">
-      <HintPath>..\References\Sirenix.Serialization.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-common">
-      <HintPath>..\References\spt-common.dll</HintPath>
-    </Reference>
-    <Reference Include="spt-reflection">
-      <HintPath>..\References\spt-reflection.dll</HintPath>
-    </Reference>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>..\References\hollowed.dll</HintPath>
-    </Reference>
-    <Reference Include="Comfort">
-      <HintPath>..\References\Comfort.dll</HintPath>
-    </Reference>
-    <Reference Include="ItemComponent.Types">
-      <HintPath>..\References\ItemComponent.Types.dll</HintPath>
-    </Reference>
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>..\References\Newtonsoft.Json.dll</HintPath>
-    </Reference>
-    <Reference Include="DissonanceVoip">
-      <HintPath>..\References\DissonanceVoip.dll</HintPath>
-    </Reference>
   </ItemGroup>
+
   <!-- Build script for release build-->
-  <Target Name="CleanUnwantedFiles" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+  <Target Name="CleanUnwantedFiles" AfterTargets="Build">
     <ItemGroup>
       <AllFiles Include="$(OutputPath)**\*" />
       <FilesToKeep Include="$(OutputPath)$(TargetFileName)" />
@@ -68,7 +48,7 @@
     </ItemGroup>
     <Delete Files="@(FilesToDelete)" />
   </Target>
-  <Target Name="CopyBuildOutput" AfterTargets="CleanUnwantedFiles" Condition="'$(Configuration)' == 'Release'">
+  <Target Name="CopyBuildOutput" AfterTargets="CleanUnwantedFiles">
     <MakeDir Directories="$(ReleaseOutputDir)" />
     <ItemGroup>
       <RemainingFiles Include="$(OutputPath)**\*" />

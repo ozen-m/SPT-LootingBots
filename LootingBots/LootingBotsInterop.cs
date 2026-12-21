@@ -1,8 +1,8 @@
-﻿using BepInEx.Bootstrap;
+﻿using BepInEx.Unity.IL2CPP;
 using EFT;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using Version = System.Version;
+using Version = SemanticVersioning.Version;
 
 namespace LootingBots;
 
@@ -29,7 +29,7 @@ internal static class LootingBotsInterop
         }
 
         _isLootingBotsLoaded =
-            Chainloader.PluginInfos.TryGetValue("me.skwizzy.lootingbots", out var pluginInfo)
+            IL2CPPChainloader.Instance.Plugins.TryGetValue("me.skwizzy.lootingbots", out var pluginInfo)
             && pluginInfo.Metadata.Version >= _requiredVersion;
         if (_isLootingBotsLoaded.Value)
         {

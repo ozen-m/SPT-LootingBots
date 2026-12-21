@@ -1,6 +1,6 @@
 using Comfort.Common;
 using EFT;
-using UnityEngine.Pool;
+using LootingBots.Utilities.Pool;
 
 namespace LootingBots.Utilities;
 
@@ -74,19 +74,19 @@ public static class ActiveLootCache
 
     public static bool IsLootInUse(string lootId, BotOwner botOwner)
     {
-        if (_activeLoot.TryGetValue(lootId, out var looters))
+        if (!_activeLoot.TryGetValue(lootId, out var looters))
         {
-            foreach (var looter in looters)
-            {
-                if (!botOwner.BotsGroup.IsPlayerEnemy(looter))
-                {
-                    return true; // botOwner is friendly to looter, disallow looting the same loot
-                }
-            }
-            return false; // No friendlies looting
+            return false; // lootId is not being looted
         }
 
-        return false; // lootId is not being looted
+        foreach (var looter in looters)
+        {
+            if (!botOwner.BotsGroup.IsEnemy(looter))
+            {
+                return true; // botOwner is friendly to looter, disallow looting the same loot
+            }
+        }
+        return false; // No friendlies looting
     }
 
     public static void Cleanup(string lootId, BotOwner botOwner)

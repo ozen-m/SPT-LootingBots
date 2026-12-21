@@ -1,7 +1,8 @@
 ﻿using System.Reflection;
+using EFT;
 using EFT.InventoryLogic.Operations;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace LootingBots.Patches.Debug;
 
@@ -10,12 +11,18 @@ public class InstantSearchPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        return AccessTools.Method(typeof(ActiveSearchContentOperation), nameof(ActiveSearchContentOperation.Open));
+        return AccessTools.Method(
+            typeof(Player.SinglePlayerInventoryController),
+            nameof(Player.SinglePlayerInventoryController.CreateSearchOperation)
+        );
     }
 
-    [PatchPrefix]
-    public static void PatchPrefix(ActiveSearchContentOperation __instance)
+    [PatchPostfix]
+    public static void PatchPostfix(ref SearchContentOperation __result)
     {
-        __instance.Instant = true;
+        if (__result is SinglePlayerSearchContentOperation operation)
+        {
+            operation.Instant = true;
+        }
     }
 }
