@@ -1,4 +1,5 @@
-﻿using BepInEx.Unity.IL2CPP;
+﻿using System.Runtime.CompilerServices;
+using BepInEx.Unity.IL2CPP;
 using EFT;
 using EFT.InventoryLogic;
 using Fika.Core.Main.Players;
@@ -11,7 +12,7 @@ namespace LootingBots.Utilities;
 
 public static class FikaHandler
 {
-    private static readonly Version _minimumVersion = new(2, 4, 3);
+    private static readonly Version _minimumVersion = new(3, 0, 0);
 
     public static bool IsPresent { get; private set; }
     public static bool CanUseInterop { get; private set; }
@@ -37,6 +38,8 @@ public static class FikaHandler
         SendItemAddedPacket(player, item);
     }
 
+    // Keep Fika type resolution behind the runtime check on solo clients.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static void SendItemAddedPacket(Player player, Item item)
     {
         if (player is not FikaBot fikaBot)

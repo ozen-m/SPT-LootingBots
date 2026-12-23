@@ -7,7 +7,18 @@
 This mod aims to add a bit more life to the bots by enhancing some of the base EFT looting behaviors, allowing bots to pick up loot in the current raid.
 
 ## Dependencies
-**SPT-BigBrain**: https://github.com/DrakiaXYZ/SPT-BigBrain/releases
+
+This branch targets SPT 5.0.0 on EFT 1.3.5.1.48982. Install [BigBrain 2.0.0](https://sp-mod.com/mod/902/bigbrain) on the game client. The optional Fika integration targets [Fika 3.0.0](https://github.com/project-fika/Fika-Plugin/releases/tag/v3.0.0).
+
+## Build for SPT 5.0
+
+Install the .NET 10 SDK. Set `SPT_ROOT` to the absolute path of a local SPT 5.0 installation with BigBrain 2.0.0 and Fika 3.0.0, then build from the repository root.
+
+```powershell
+dotnet build LootingBots.slnx -c Release "-p:SptGameDir=$env:SPT_ROOT"
+```
+
+If the two dependencies are stored elsewhere, pass the full DLL paths in `BigBrainPath` and `FikaCorePath`. The build uses Fika as a compile-time reference. Solo play requires only BigBrain at runtime.
 
 ## Behavior
 
@@ -39,7 +50,9 @@ This mod aims to add a bit more life to the bots by enhancing some of the base E
   - Looted weapons with higer value will replace an equipped weapon with the lowest value
   - Bots prefer to use the higest value weapon as their primary (if they have ammo)
 
-## Mod Settings (F12)
+## Mod Settings
+
+Open LootingBots in the BepInEx Configuration Manager. SPT 5 defaults to `F1` unless the shortcut has been changed.
 **Loot Finder**
 - `Enable corpse looting` - Enables corpse looting for the selected bot types
 - `Enable corpse line of sight check` - When scanning for loot, corpses will be ignored if they are not visible by the bot
@@ -85,7 +98,9 @@ This mod aims to add a bit more life to the bots by enhancing some of the base E
 - `Maximum unsuccessful attempts` - Max number of unsuccessful attempts a bot can try to find loot before taking a break. A value of 0 represents no limit
 - `Empty attempts cooldown` - How long (in seconds) to wait before trying to find loot when max attempts is reached.
 
-## Server Mod Settings (LootingBots-ServerMod/config/config.json)
+## Server Mod Settings
+
+Set these options in `SPT_Runtime/user/mods/Skwizzy.LootingBots/Config/config.json` on the backend.
 - `pmcSpawnWithLoot` - When set to `true`, PMCs will spawn with loot in their bags/pockets (default SPT behavior)
 - `scavSpawnWithLoot` - When set to `true`, Scavs will spawn with loot in the bags/pockets (default SPT behavior)
 
@@ -115,8 +130,10 @@ This mod will conflict with any server mod that sets the `globals.config.Discard
 - [x] Customizable params in mod settings
 
 ## Package Contents
-- `BepInEx/plugins/skwizzy.LootingBots.dll` - Client plugin responsible for all the new corpse looting logic
-- `user/mods/Skwizzy.LootingBots` - Provide the option to clear out the loot that PMC/Scav bots start with in their backpacks. This does not include meds, ammo, grenades ect. These options can be found in the `Skwizzy.LootingBots/config/config.json`.
+
+- `BepInEx/plugins/Skwizzy.LootingBots/` contains the client plugin that runs bot looting logic.
+- `SPT_Runtime/user/mods/Skwizzy.LootingBots/` contains the server mod and its configuration.
 
 ## Install instructions
-Simply extract the contents of the .zip file into your SPT directory.
+
+Extract the package into the SPT installation root. For a local build, copy the contents of `Build/` into that root. If the backend and game client are separate, use the corresponding package directory on each machine. For Fika headless raids, the client plugin and BigBrain need to be installed on the headless game client that runs the bots.
