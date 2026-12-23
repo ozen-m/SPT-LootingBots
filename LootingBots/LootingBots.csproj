@@ -15,6 +15,9 @@
     <AssemblyName>$(Authors).$(RootNamespace)</AssemblyName>
     <RepositoryUrl>https://github.com/ozen-m/SPT-LootingBots</RepositoryUrl>
     <ReleaseOutputDir>..\Build\BepInEx\plugins\$(AssemblyName)\</ReleaseOutputDir>
+
+    <BigBrainPath Condition="'$(BigBrainPath)' == '' and '$(SptGameDir)' != ''">$(SptGameDir)/BepInEx/plugins/DrakiaXYZ-BigBrain.dll</BigBrainPath>
+    <FikaCorePath Condition="'$(FikaCorePath)' == '' and '$(SptGameDir)' != ''">$(SptGameDir)/BepInEx/plugins/Fika/Fika.Core.dll</FikaCorePath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,15 +29,22 @@
   <ItemGroup>
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" PrivateAssets="all" />
     <PackageReference Include="EscapeFromTushonka.GameLibs" Version="1.3.5.1-*" PrivateAssets="all" />
-    <PackageReference Include="SPTushonka.Modules" Version="5.0.0-pre.*" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="SPTushonka.Modules" Version="5.0.0" IncludeAssets="compile" PrivateAssets="all" />
 
     <Reference Include="DrakiaXYZ-BigBrain">
-      <HintPath>..\References\DrakiaXYZ-BigBrain.dll</HintPath>
+      <HintPath>$(BigBrainPath)</HintPath>
+      <Private>false</Private>
     </Reference>
     <Reference Include="Fika.Core">
-      <HintPath>..\References\Fika.Core.dll</HintPath>
+      <HintPath>$(FikaCorePath)</HintPath>
+      <Private>false</Private>
     </Reference>
   </ItemGroup>
+
+  <Target Name="ValidateSptPluginReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(BigBrainPath)')" Text="Set SptGameDir to an SPT 5 install with BigBrain 2.0.0, or set BigBrainPath to its DLL." />
+    <Error Condition="!Exists('$(FikaCorePath)')" Text="Set SptGameDir to an SPT 5 install with Fika 3.0.0, or set FikaCorePath to its DLL." />
+  </Target>
 
   <!-- Build script for release build-->
   <Target Name="CleanUnwantedFiles" AfterTargets="Build">
