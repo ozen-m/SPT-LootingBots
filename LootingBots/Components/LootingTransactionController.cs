@@ -193,12 +193,13 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
             _log.LogDebug($"Moving {item.LocalizedName()} to: {location.Container.ID.Localized()} [{location.LocalizedParentName()}]...");
         }
 
+        await SimulatePlayerDelayAsync(token: token);
+
+        // After the delay: the item can be loaded, merged or used up meanwhile
         if (!IsItemReachable(item))
         {
             return false;
         }
-
-        await SimulatePlayerDelayAsync(token: token);
 
         var moveResult = ItemManipulator.Move(item, location, _inventoryController, true);
         if (moveResult.Failed)
@@ -242,7 +243,7 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
     {
         token.ThrowIfCancellationRequested();
 
-        if (item.Parent is OwnerItself)
+        if (item.CurrentAddress is null || item.Parent is OwnerItself)
         {
             return false;
         }
@@ -252,12 +253,12 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
             _log.LogDebug($"Swapping {item.LocalizedName()} with {toSwap.LocalizedName()}...");
         }
 
-        if (!IsItemReachable(item))
+        await SimulatePlayerDelayAsync(token: token);
+
+        if (!IsItemReachable(item) || toSwap.CurrentAddress is null)
         {
             return false;
         }
-
-        await SimulatePlayerDelayAsync(token: token);
 
         var swapResult = ItemManipulator.Swap(item, toSwap.CurrentAddress, toSwap, item.CurrentAddress, _inventoryController, true);
         if (swapResult.Failed)
@@ -311,12 +312,12 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
             );
         }
 
-        if (!IsItemReachable(toMove))
+        await SimulatePlayerDelayAsync(token: token);
+
+        if (!IsItemReachable(toMove) || toItem.CurrentAddress is null)
         {
             return Error.Skip;
         }
-
-        await SimulatePlayerDelayAsync(token: token);
 
         var mergeResult = ItemManipulator.Merge(toMove, toItem, _inventoryController, true);
         if (mergeResult.Failed)
@@ -364,6 +365,12 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
         }
 
         await SimulatePlayerDelayAsync(token: token);
+
+        // Items to throw are collected up front. An item used up or merged during the delay has no address, and ThrowItem throws on it
+        if (!IsItemReachable(toThrow))
+        {
+            return false;
+        }
 
         var promise = CallbackTaskCompletionSource.Start(token);
         _inventoryController.ThrowItem(toThrow, false, promise.ResultCallback);
@@ -418,6 +425,11 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
         if (await SwapItemsAsync(toKeep, toThrow, token))
         {
             return true;
+        }
+
+        if (toThrow.CurrentAddress is null)
+        {
+            return false;
         }
 
         // Validate that we can move toKeep to a new address in toThrow's container before transferring/throwing toThrow
@@ -537,6 +549,16 @@ public class LootingTransactionController(BotOwner owner, BotLog _log) : IDispos
     /// </summary>
     private bool IsItemReachable(Item item)
     {
+        // Not in any container anymore: loaded, merged or used up
+        if (item.CurrentAddress is null)
+        {
+            if (_log.DebugEnabled)
+            {
+                _log.LogDebug($"Cannot reach {item.LocalizedName()} [no longer in any container]");
+            }
+            return false;
+        }
+
         var itemOwner = item.Owner;
         if (itemOwner == _rootItemOwner)
         {
