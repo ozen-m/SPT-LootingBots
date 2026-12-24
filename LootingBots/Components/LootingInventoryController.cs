@@ -589,8 +589,48 @@ public class LootingInventoryController : IDisposable
             _log.LogDebug("Updating weapons");
         }
         weaponSelector.UpdateWeaponsList();
+        UpdateWeaponInfo();
         weaponSelector.IsWeaponReady = false;
         weaponSelector.SetSlotItem(_onWeaponTakenCallback, true);
+    }
+
+    /// <summary>
+    /// The game creates the weapon info of a slot once and does not replace it when the weapon changes.
+    /// Create a new one for every slot that holds another weapon now, else the bot keeps reloading for the old one.
+    /// </summary>
+    private void UpdateWeaponInfo()
+    {
+        var weaponManager = _botOwner.WeaponManager;
+        var weaponInfos = weaponManager.info;
+        var changeAction = weaponManager._currentWeaponInfo?._changeAction;
+        if (weaponInfos is null || changeAction is null)
+        {
+            return;
+        }
+
+        var equipment = _botInventoryController.Inventory.Equipment;
+        foreach (var slot in LootUtils.WeaponSlots)
+        {
+            if (equipment.GetSlot(slot).ContainedItem is not Weapon weapon)
+            {
+                continue;
+            }
+
+            if (weaponInfos.TryGetValue(slot, out var oldInfo))
+            {
+                if (oldInfo.weapon.Id == weapon.Id)
+                {
+                    continue;
+                }
+                oldInfo.Reload?.Dispose();
+            }
+
+            weaponInfos[slot] = new BotWeaponInfo(_botOwner, weapon, slot, changeAction);
+            if (_log.DebugEnabled)
+            {
+                _log.LogDebug($"Updated weapon info of {slot} for {weapon.LocalizedName()}");
+            }
+        }
     }
 
     /// <summary>
