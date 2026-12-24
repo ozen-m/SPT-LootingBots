@@ -384,9 +384,19 @@ public class LootingInventoryController : IDisposable
                 continue;
             }
 
+            // The items were listed up front, this one can be gone by now
+            if (item.CurrentAddress is null)
+            {
+                continue;
+            }
+
             if (LootingBots.UseSearchTime.Value)
             {
                 await SimulateSearchTimeAsync(item, token);
+                if (item.CurrentAddress is null)
+                {
+                    continue;
+                }
             }
 
             // Item info, such as: name, size, price
